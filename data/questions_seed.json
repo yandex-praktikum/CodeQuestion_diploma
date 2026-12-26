@@ -1,0 +1,22 @@
+[
+  {"title": "Как установить Django на Windows?", "body": "Нужна пошаговая инструкция по установке Django 5 и созданию проекта.", "tags": ["django", "python"]},
+  {"title": "Как поставить Django 5 в Windows?", "body": "Подскажите, как правильно установить Django пятой версии на Windows 10/11.", "tags": ["django", "python"]},
+  {"title": "Как настроить PostgreSQL с Django?", "body": "Не могу подключить Postgres к settings.py, ошибка connection refused.", "tags": ["django", "postgresql"]},
+  {"title": "Подключение PostgreSQL к проекту Django", "body": "Как прописать DATABASES для PostgreSQL в Django?", "tags": ["django", "postgresql"]},
+  {"title": "Что такое REST API?", "body": "Объясните простыми словами, что такое REST и чем ресурс отличается от RPC.", "tags": ["drf"]},
+  {"title": "Объясните REST API простыми словами", "body": "Хочу понять основы REST: методы, статусы, ресурсы.", "tags": ["drf"]},
+  {"title": "Как собрать Docker-образ Django?", "body": "Пишу Dockerfile для gunicorn + Django, падает collectstatic.", "tags": ["docker", "django"]},
+  {"title": "Dockerfile для Django и Gunicorn", "body": "Нужен пример Dockerfile и entrypoint для Django-приложения.", "tags": ["docker", "django"]},
+  {"title": "Чем Token auth отличается от JWT?", "body": "В Djoser есть Token и JWT. Что выбрать для учебного проекта?", "tags": ["drf", "django"]},
+  {"title": "Разница между Token и JWT в DRF", "body": "Сравните TokenAuthentication и JWT для Django REST framework.", "tags": ["drf"]},
+  {"title": "Как сделать rebase в Git?", "body": "Боюсь потерять коммиты. Когда нужен rebase, а когда merge?", "tags": ["git"]},
+  {"title": "Почему падает pip install на Python 3.14?", "body": "Нет wheel для пакета, собирается из source и падает компилятор.", "tags": ["python", "linux"]},
+  {"title": "Нужен ли Nginx перед Gunicorn?", "body": "Можно ли отдавать статику только gunicorn или лучше поставить nginx?", "tags": ["linux", "docker"]},
+  {"title": "Как писать фильтры django-filter?", "body": "Нужен FilterSet для списка с query-параметрами tags и author.", "tags": ["django", "drf"]},
+  {"title": "Что такое TF-IDF?", "body": "Готовлюсь к поиску похожих текстов. Объясните TF-IDF и cosine similarity.", "tags": ["ml", "algorithms"]},
+  {"title": "Как работает cosine similarity?", "body": "Математика косинусного сходства векторов для поиска дубликатов.", "tags": ["ml", "algorithms"]},
+  {"title": "Селекты N+1 в DRF", "body": "Список вопросов делает сотни запросов. Как использовать prefetch_related?", "tags": ["django", "drf"]},
+  {"title": "Миграции Django: частые ошибки", "body": "Конфликт миграций, fake, squash — что делать студенту?", "tags": ["django"]},
+  {"title": "Пагинация page и limit в DRF", "body": "Как настроить PageNumberPagination и page_size_query_param=limit?", "tags": ["drf"]},
+  {"title": "Как деплоить без Docker Hub из РФ?", "body": "Собирать образы на ВМ или через GHCR. Какой канон учебного курса?", "tags": ["docker", "linux"]}
+]

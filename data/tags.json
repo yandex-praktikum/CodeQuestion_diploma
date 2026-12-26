@@ -1,0 +1,12 @@
+[
+  {"name": "Python", "slug": "python"},
+  {"name": "Django", "slug": "django"},
+  {"name": "DRF", "slug": "drf"},
+  {"name": "Docker", "slug": "docker"},
+  {"name": "PostgreSQL", "slug": "postgresql"},
+  {"name": "Git", "slug": "git"},
+  {"name": "Linux", "slug": "linux"},
+  {"name": "JavaScript", "slug": "javascript"},
+  {"name": "ML", "slug": "ml"},
+  {"name": "Алгоритмы", "slug": "algorithms"}
+]
