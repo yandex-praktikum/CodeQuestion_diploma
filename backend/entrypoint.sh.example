@@ -1,0 +1,38 @@
+#!/bin/bash
+set -e
+
+echo "Waiting for database..."
+python - <<'PY'
+import os, time
+import psycopg
+
+host = os.environ.get("DB_HOST", "db")
+port = os.environ.get("DB_PORT", "5432")
+name = os.environ.get("POSTGRES_DB", "askhub")
+user = os.environ.get("POSTGRES_USER", "askhub_user")
+password = os.environ.get("POSTGRES_PASSWORD", "askhub_password")
+
+for attempt in range(60):
+    try:
+        with psycopg.connect(
+            host=host, port=port, dbname=name, user=user, password=password
+        ) as conn:
+            conn.execute("SELECT 1")
+        break
+    except Exception as exc:
+        print(f"DB not ready ({attempt+1}/60): {exc}")
+        time.sleep(2)
+else:
+    raise SystemExit("Database did not become ready in time")
+PY
+
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
+
+# После реализации management-команд раскомментируйте:
+# if [ "${LOAD_SEED:-1}" = "1" ]; then
+#   python manage.py load_tags
+#   python manage.py load_questions
+# fi
+
+exec "$@"

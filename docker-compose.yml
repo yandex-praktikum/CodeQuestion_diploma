@@ -1,0 +1,55 @@
+services:
+  gateway:
+    build: ./infra
+    ports:
+      - "8080:80"
+    volumes:
+      - ./docs:/usr/share/nginx/docs:ro
+      - static_value:/static
+      - media_value:/media
+    depends_on:
+      - backend
+      - frontend
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-askhub}
+      POSTGRES_USER: ${POSTGRES_USER:-askhub_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-askhub_password}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-askhub_user} -d ${POSTGRES_DB:-askhub}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build: ./backend
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-dev-change-me}
+      DEBUG: ${DEBUG:-True}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+      DB_HOST: db
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-askhub}
+      POSTGRES_USER: ${POSTGRES_USER:-askhub_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-askhub_password}
+      SIMILARITY_THRESHOLD: ${SIMILARITY_THRESHOLD:-0.3}
+      LOAD_SEED: ${LOAD_SEED:-1}
+    volumes:
+      - static_value:/app/collected_static
+      - media_value:/app/media
+      - ./data:/app/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+
+volumes:
+  pg_data:
+  static_value:
+  media_value:

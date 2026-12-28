@@ -1,0 +1,1842 @@
+{
+  "info": {
+    "name": "КодВопрос API",
+    "description": "Коллекция автотестов «КодВопрос». Auth: Token. Запускайте после seed (load_tags / load_questions). Запросы staff требуют переменную staffToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "staffToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "userBId",
+      "value": ""
+    },
+    {
+      "key": "tagId",
+      "value": ""
+    },
+    {
+      "key": "questionId",
+      "value": ""
+    },
+    {
+      "key": "answerId",
+      "value": ""
+    },
+    {
+      "key": "flagId",
+      "value": ""
+    },
+    {
+      "key": "commentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Auth",
+      "item": [
+        {
+          "name": "Register user A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('id', () => pm.expect(j.id).to.be.a('number'));",
+                  "pm.collectionVariables.set('userId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice_kodvopros@example.com\",\n  \"username\": \"alice_kodvopros\",\n  \"password\": \"complexpass123\",\n  \"first_name\": \"Alice\",\n  \"last_name\": \"A\"\n}"
+            },
+            "url": "{{baseUrl}}/users/"
+          }
+        },
+        {
+          "name": "Register user B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userBId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bob_kodvopros@example.com\",\n  \"username\": \"bob_kodvopros\",\n  \"password\": \"complexpass123\",\n  \"first_name\": \"Bob\",\n  \"last_name\": \"B\"\n}"
+            },
+            "url": "{{baseUrl}}/users/"
+          }
+        },
+        {
+          "name": "Register username me -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"me_forbidden@example.com\",\n  \"username\": \"me\",\n  \"password\": \"complexpass123\"\n}"
+            },
+            "url": "{{baseUrl}}/users/"
+          }
+        },
+        {
+          "name": "Login user A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('auth_token', () => pm.expect(j.auth_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', j.auth_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice_kodvopros@example.com\",\n  \"password\": \"complexpass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/token/login/"
+          }
+        },
+        {
+          "name": "Login user B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenB', pm.response.json().auth_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bob_kodvopros@example.com\",\n  \"password\": \"complexpass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/token/login/"
+          }
+        },
+        {
+          "name": "Me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('email', () => pm.expect(j.email).to.eql('alice_kodvopros@example.com'));",
+                  "pm.test('reputation', () => pm.expect(j).to.have.property('reputation'));",
+                  "pm.test('is_staff', () => pm.expect(j).to.have.property('is_staff'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me/"
+          }
+        },
+        {
+          "name": "PATCH me email stays read-only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('email unchanged', () => pm.expect(pm.response.json().email).to.eql('alice_kodvopros@example.com'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hacked@example.com\",\n  \"first_name\": \"Alicia\"\n}"
+            },
+            "url": "{{baseUrl}}/users/me/"
+          }
+        },
+        {
+          "name": "set_password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"complexpass123\",\n  \"new_password\": \"EvenStronger456\"\n}"
+            },
+            "url": "{{baseUrl}}/users/set_password/"
+          }
+        },
+        {
+          "name": "Login after set_password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('auth_token', () => pm.expect(j.auth_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', j.auth_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/token/login/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice_kodvopros@example.com\",\n  \"password\": \"EvenStronger456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT avatar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('avatar', () => pm.expect(pm.response.json().avatar).to.be.ok);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me/avatar/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"avatar\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAgMAAABieywaAAAACVBMVEUAAAD///9fX1/S0ecCAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAACklEQVQImWNoAAAAggCByxOyYQAAAABJRU5ErkJggg==\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE avatar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me/avatar/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Tags",
+      "item": [
+        {
+          "name": "List tags (array, no pagination)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('array', () => pm.expect(j).to.be.an('array'));",
+                  "pm.test('not paginated', () => pm.expect(j).to.not.have.property('results'));",
+                  "pm.test('seed size', () => pm.expect(j.length).to.be.at.least(10));",
+                  "if (j.length) pm.collectionVariables.set('tagId', j[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tags/"
+          }
+        },
+        {
+          "name": "Search tags istartswith",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('one tag', () => pm.expect(j).to.have.lengthOf(1));",
+                  "pm.test('slug django', () => pm.expect(j[0].slug).to.eql('django'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tags/?name=Dja"
+          }
+        },
+        {
+          "name": "Create tag via API -> 405/403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('not allowed', () => pm.expect(pm.response.code).to.be.oneOf([403, 405]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hack\",\n  \"slug\": \"hack\"\n}"
+            },
+            "url": "{{baseUrl}}/tags/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Questions",
+      "item": [
+        {
+          "name": "Guest create question -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Без токена\",\n  \"body\": \"Тело\",\n  \"tags\": [{{tagId}}]\n}"
+            },
+            "url": "{{baseUrl}}/questions/"
+          }
+        },
+        {
+          "name": "Create question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('tags objects', () => pm.expect(j.tags[0]).to.have.property('slug'));",
+                  "pm.collectionVariables.set('questionId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Как установить Django на Windows?\",\n  \"body\": \"Нужна пошаговая инструкция.\",\n  \"tags\": [{{tagId}}]\n}"
+            },
+            "url": "{{baseUrl}}/questions/"
+          }
+        },
+        {
+          "name": "Newest question is first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('newest first', () => pm.expect(j.results[0].id).to.eql(Number(pm.collectionVariables.get('questionId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/?limit=10"
+          }
+        },
+        {
+          "name": "Filter by author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const authorId = Number(pm.collectionVariables.get('userId'));",
+                  "pm.test('includes question', () => pm.expect(j.results.some(q => q.id === Number(pm.collectionVariables.get('questionId')))).to.be.true);",
+                  "pm.test('only this author', () => j.results.forEach(q => pm.expect(q.author.id).to.eql(authorId)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/?author={{userId}}"
+          }
+        },
+        {
+          "name": "List questions paginated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('count', () => pm.expect(j.count).to.be.at.least(20));",
+                  "pm.test('page size', () => pm.expect(j.results).to.have.lengthOf(10));",
+                  "pm.test('next has page', () => pm.expect(String(j.next || '')).to.include('page='));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/?page=1&limit=10"
+          }
+        },
+        {
+          "name": "Second page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('tail', () => pm.expect(pm.response.json().results.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/?page=2&limit=10"
+          }
+        },
+        {
+          "name": "Default page size without limit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('exactly 10', () => pm.expect(pm.response.json().results).to.have.lengthOf(10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/?page=1"
+          }
+        },
+        {
+          "name": "Filter by tags slug",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('django tag', () => pm.expect(j.results.some(q => (q.tags || []).some(t => t.slug === 'django'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/?tags=django"
+          }
+        },
+        {
+          "name": "Filter search",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/?search=Django"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('finds Django', () => pm.expect(j.results.some(q => /django/i.test((q.title || '') + ' ' + (q.body || '')))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter is_answered",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/?is_answered=false"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const id = Number(pm.collectionVariables.get('questionId'));",
+                  "pm.test('unanswered includes new question', () => pm.expect(j.results.some(q => q.id === id)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other user PATCH question -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Взлом\"\n}"
+            },
+            "url": "{{baseUrl}}/questions/{{questionId}}/"
+          }
+        },
+        {
+          "name": "Similar empty q -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/similar/?q="
+          }
+        },
+        {
+          "name": "Similar by query",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('array', () => pm.expect(j).to.be.an('array'));",
+                  "pm.test('not empty', () => pm.expect(j.length).to.be.above(0));",
+                  "pm.test('fields', () => {",
+                  "  pm.expect(j[0]).to.have.property('id');",
+                  "  pm.expect(j[0]).to.have.property('title');",
+                  "  pm.expect(j[0]).to.have.property('similarity');",
+                  "});",
+                  "if (j.length > 1) {",
+                  "  const scores = j.map(x => x.similarity);",
+                  "  const sorted = [...scores].sort((a, b) => b - a);",
+                  "  pm.test('ordered by similarity', () => pm.expect(scores).to.eql(sorted));",
+                  "}",
+                  "pm.test('django on top', () => pm.expect(/django/i.test(j[0].title)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/questions/similar/?q=Как поставить Django на Windows&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "questions",
+                "similar",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Как поставить Django на Windows"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Similar by id excludes self",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get('questionId'));",
+                  "pm.test('no self', () => pm.expect(pm.response.json().some(x => x.id === id)).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/{{questionId}}/similar/"
+          }
+        },
+        {
+          "name": "Similar limit capped at 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('<=20', () => pm.expect(pm.response.json().length).to.be.at.most(20));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/similar/?q=Django&limit=1000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Answers Votes Comments",
+      "item": [
+        {
+          "name": "Create answer as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('answerId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Установите через pip install Django\"\n}"
+            },
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/"
+          }
+        },
+        {
+          "name": "POST /answers/ without nest -> 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"нельзя\"\n}"
+            },
+            "url": "{{baseUrl}}/answers/"
+          }
+        },
+        {
+          "name": "Accept by non-author -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/answers/{{answerId}}/accept/"
+          }
+        },
+        {
+          "name": "Accept by question author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('accepted', () => pm.expect(pm.response.json().is_accepted).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/answers/{{answerId}}/accept/"
+          }
+        },
+        {
+          "name": "Filter is_answered true",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get('questionId'));",
+                  "pm.test('accepted question listed', () => pm.expect(pm.response.json().results.some(q => q.id === id)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/?is_answered=true"
+          }
+        },
+        {
+          "name": "Create second answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('answer2Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Второй ответ\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Accept second answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('accepted', () => pm.expect(pm.response.json().is_accepted).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/answers/{{answer2Id}}/accept/"
+          }
+        },
+        {
+          "name": "Only one accepted answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const accepted = j.filter(a => a.is_accepted);",
+                  "pm.test('exactly one', () => pm.expect(accepted).to.have.lengthOf(1));",
+                  "pm.test('second is first', () => pm.expect(j[0].id).to.eql(Number(pm.collectionVariables.get('answer2Id'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/"
+          }
+        },
+        {
+          "name": "List answers accepted first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('array', () => pm.expect(j).to.be.an('array'));",
+                  "if (j.length) pm.test('first accepted', () => pm.expect(j[0].is_accepted).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/"
+          }
+        },
+        {
+          "name": "Vote own question -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}"
+            },
+            "url": "{{baseUrl}}/questions/{{questionId}}/vote/"
+          }
+        },
+        {
+          "name": "Vote question up as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('score', () => pm.expect(pm.response.json().score).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}"
+            },
+            "url": "{{baseUrl}}/questions/{{questionId}}/vote/"
+          }
+        },
+        {
+          "name": "Reputation after upvote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('reputation 1', () => pm.expect(pm.response.json().reputation).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me/"
+          }
+        },
+        {
+          "name": "Vote toggle removes vote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('score 0', () => pm.expect(pm.response.json().score).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}"
+            },
+            "url": "{{baseUrl}}/questions/{{questionId}}/vote/"
+          }
+        },
+        {
+          "name": "Reputation after toggle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('reputation 0', () => pm.expect(pm.response.json().reputation).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me/"
+          }
+        },
+        {
+          "name": "Vote question down as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('score -1', () => pm.expect(pm.response.json().score).to.eql(-1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/questions/{{questionId}}/vote/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": -1\n}"
+            }
+          }
+        },
+        {
+          "name": "Reputation after downvote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('reputation -1', () => pm.expect(pm.response.json().reputation).to.eql(-1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me/"
+          }
+        },
+        {
+          "name": "Vote answer as A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('score 1', () => pm.expect(pm.response.json().score).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}"
+            },
+            "url": "{{baseUrl}}/answers/{{answerId}}/vote/"
+          }
+        },
+        {
+          "name": "Create comment on question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('commentId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Уточните версию Python\",\n  \"question\": {{questionId}}\n}"
+            },
+            "url": "{{baseUrl}}/comments/"
+          }
+        },
+        {
+          "name": "Create comment on answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Спасибо\",\n  \"answer\": {{answerId}}\n}"
+            },
+            "url": "{{baseUrl}}/comments/"
+          }
+        },
+        {
+          "name": "Comment both targets -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"две цели\",\n  \"question\": {{questionId}},\n  \"answer\": {{answerId}}\n}"
+            },
+            "url": "{{baseUrl}}/comments/"
+          }
+        },
+        {
+          "name": "Delete own comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/comments/{{commentId}}/"
+          }
+        },
+        {
+          "name": "Close question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('closed', () => pm.expect(pm.response.json().status).to.eql('closed'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/questions/{{questionId}}/close/"
+          }
+        },
+        {
+          "name": "Answer closed -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Поздно\"\n}"
+            },
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Flags",
+      "item": [
+        {
+          "name": "Create second open question for flag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('questionId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Подозрительный вопрос\",\n  \"body\": \"Спам?\",\n  \"tags\": [{{tagId}}]\n}"
+            },
+            "url": "{{baseUrl}}/questions/"
+          }
+        },
+        {
+          "name": "Create flag as B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('flagId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"spam\",\n  \"question\": {{questionId}}\n}"
+            },
+            "url": "{{baseUrl}}/flags/"
+          }
+        },
+        {
+          "name": "List flags as user -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/flags/"
+          }
+        },
+        {
+          "name": "Retrieve flag as user -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/flags/{{flagId}}/"
+          }
+        },
+        {
+          "name": "Resolve hide as staff (set staffToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('staffToken is set', () => pm.expect(pm.collectionVariables.get('staffToken')).to.be.a('string').and.not.empty);",
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{staffToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"hide\"\n}"
+            },
+            "url": "{{baseUrl}}/flags/{{flagId}}/resolve/",
+            "description": "Нужен Token пользователя с is_staff. Задайте collection variable staffToken."
+          }
+        },
+        {
+          "name": "Hidden question status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('hidden', () => pm.expect(pm.response.json().status).to.eql('hidden'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{staffToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/questions/{{questionId}}/"
+          }
+        },
+        {
+          "name": "Hidden question absent from public list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get('questionId'));",
+                  "pm.test('not listed', () => pm.expect(pm.response.json().results.map(q => q.id)).to.not.include(id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/?limit=50"
+          }
+        },
+        {
+          "name": "Answer hidden question -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Поздно\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create question for answer flag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('questionId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/questions/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Вопрос для жалобы на ответ\",\n  \"body\": \"Текст\",\n  \"tags\": [{{tagId}}]\n}"
+            }
+          }
+        },
+        {
+          "name": "Create answer to flag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('answerId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Спам-ответ\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Flag answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('flagId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/flags/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"spam answer\",\n  \"answer\": {{answerId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Resolve hide answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('staffToken is set', () => pm.expect(pm.collectionVariables.get('staffToken')).to.be.a('string').and.not.empty);",
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{staffToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/flags/{{flagId}}/resolve/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"hide\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Question stays open after answer hide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('open', () => pm.expect(pm.response.json().status).to.eql('open'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/{{questionId}}/"
+          }
+        },
+        {
+          "name": "Hidden answer is gone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get('answerId'));",
+                  "pm.test('answer deleted', () => pm.expect(pm.response.json().some(a => a.id === id)).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/questions/{{questionId}}/answers/"
+          }
+        }
+      ]
+    }
+  ]
+}

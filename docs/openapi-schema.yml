@@ -1,0 +1,802 @@
+openapi: 3.0.3
+info:
+  title: КодВопрос API
+  version: 1.0.0
+  description: |
+    REST API Q&A-форума «КодВопрос» (свой Stack Overflow).
+    Авторизация: Token (`Authorization: Token <key>`), вход по email.
+    Пагинация списков: `page` + `limit` (дефолт 10).
+servers:
+  - url: /api/
+tags:
+  - name: users
+  - name: tags
+  - name: questions
+  - name: answers
+  - name: comments
+  - name: votes
+  - name: flags
+  - name: similar
+
+paths:
+  /users/:
+    get:
+      tags: [users]
+      summary: Список пользователей
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsers'
+    post:
+      tags: [users]
+      summary: Регистрация
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /users/me/:
+    get:
+      tags: [users]
+      summary: Текущий пользователь
+      security: [{TokenAuth: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    patch:
+      tags: [users]
+      summary: Обновить профиль
+      security: [{TokenAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /users/set_password/:
+    post:
+      tags: [users]
+      summary: Смена пароля
+      security: [{TokenAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: {type: string}
+                new_password: {type: string}
+      responses:
+        '204': {description: No Content}
+
+  /users/me/avatar/:
+    put:
+      tags: [users]
+      summary: Загрузить аватар (Base64)
+      security: [{TokenAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  description: data:image/...;base64,...
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatar: {type: string, format: uri}
+    delete:
+      tags: [users]
+      summary: Удалить аватар
+      security: [{TokenAuth: []}]
+      responses:
+        '204': {description: No Content}
+
+  /auth/token/login/:
+    post:
+      tags: [users]
+      summary: Вход (email + password) → auth_token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_token]
+                properties:
+                  auth_token: {type: string}
+
+  /auth/token/logout/:
+    post:
+      tags: [users]
+      summary: Выход (удаление токена)
+      security: [{TokenAuth: []}]
+      responses:
+        '204': {description: No Content}
+
+  /tags/:
+    get:
+      tags: [tags]
+      summary: Список тегов (без пагинации)
+      parameters:
+        - name: name
+          in: query
+          schema: {type: string}
+          description: Поиск с начала имени (istartswith)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+
+  /tags/{id}/:
+    get:
+      tags: [tags]
+      summary: Тег по id
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+
+  /questions/:
+    get:
+      tags: [questions]
+      summary: Список вопросов
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: tags
+          in: query
+          schema: {type: string}
+          description: slug тегов через запятую (OR)
+        - name: author
+          in: query
+          schema: {type: integer}
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, closed, hidden]
+        - name: is_answered
+          in: query
+          schema: {type: boolean}
+        - name: search
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQuestions'
+    post:
+      tags: [questions]
+      summary: Создать вопрос
+      security: [{TokenAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+
+  /questions/similar/:
+    get:
+      tags: [similar, questions]
+      summary: Похожие вопросы по тексту запроса (ML TF-IDF)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: {type: string, minLength: 1}
+          description: Текст для поиска дубликатов. Пустой → 400
+        - name: limit
+          in: query
+          schema: {type: integer, default: 5, minimum: 1, maximum: 20}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SimilarQuestion'
+        '400':
+          description: Пустой или отсутствующий q
+
+  /questions/{id}/:
+    get:
+      tags: [questions]
+      summary: Карточка вопроса
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+    patch:
+      tags: [questions]
+      summary: Изменить свой вопрос
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionCreate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+    delete:
+      tags: [questions]
+      summary: Удалить свой вопрос
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {description: No Content}
+
+  /questions/{id}/similar/:
+    get:
+      tags: [similar, questions]
+      summary: Похожие на данный вопрос
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: limit
+          in: query
+          schema: {type: integer, default: 5, minimum: 1, maximum: 20}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SimilarQuestion'
+
+  /questions/{id}/close/:
+    post:
+      tags: [questions]
+      summary: Закрыть вопрос (автор или staff)
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+
+  /questions/{id}/answers/:
+    get:
+      tags: [answers]
+      summary: Ответы на вопрос (accepted сверху)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Answer'
+    post:
+      tags: [answers]
+      summary: Добавить ответ
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: {type: string}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '400':
+          description: Вопрос закрыт или скрыт
+
+  /questions/{id}/vote/:
+    post:
+      tags: [votes]
+      summary: Голос за вопрос (+1 / -1). Повтор с тем же value снимает голос
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoteBody'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          description: Нельзя голосовать за своё
+
+  /answers/{id}/:
+    patch:
+      tags: [answers]
+      summary: Изменить свой ответ
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+    delete:
+      tags: [answers]
+      summary: Удалить свой ответ
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {description: No Content}
+
+  /answers/{id}/accept/:
+    post:
+      tags: [answers]
+      summary: Принять ответ (только автор вопроса). Снимает предыдущий accepted
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '403':
+          description: Не автор вопроса
+
+  /answers/{id}/vote/:
+    post:
+      tags: [votes]
+      summary: Голос за ответ
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoteBody'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+
+  /comments/:
+    get:
+      tags: [comments]
+      summary: Список комментариев
+      parameters:
+        - name: question
+          in: query
+          schema: {type: integer}
+        - name: answer
+          in: query
+          schema: {type: integer}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+    post:
+      tags: [comments]
+      summary: Создать комментарий (нужен question_id ИЛИ answer_id)
+      security: [{TokenAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+
+  /comments/{id}/:
+    delete:
+      tags: [comments]
+      summary: Удалить свой комментарий
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {description: No Content}
+
+  /flags/:
+    get:
+      tags: [flags]
+      summary: Очередь жалоб (только staff)
+      security: [{TokenAuth: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Flag'
+        '403':
+          description: Не staff
+    post:
+      tags: [flags]
+      summary: Подать жалобу
+      security: [{TokenAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlagCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flag'
+
+  /flags/{id}/:
+    get:
+      tags: [flags]
+      summary: Жалоба по id (только staff)
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flag'
+        '403':
+          description: Не staff
+
+  /flags/{id}/resolve/:
+    post:
+      tags: [flags]
+      summary: Разрешить жалобу (staff)
+      security: [{TokenAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [hide, approve]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flag'
+        '403':
+          description: Не staff
+
+components:
+  securitySchemes:
+    TokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Формат: Token <key>'
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer}
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, default: 1}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, default: 10}
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id: {type: integer}
+        email: {type: string, format: email, readOnly: true}
+        username: {type: string}
+        first_name: {type: string}
+        last_name: {type: string}
+        avatar: {type: string, nullable: true}
+        reputation:
+          type: integer
+          readOnly: true
+          description: Сумма голосов за вопросы и ответы пользователя
+        is_staff: {type: boolean, readOnly: true}
+
+    UserCreate:
+      type: object
+      required: [email, username, password]
+      properties:
+        email: {type: string, format: email}
+        username: {type: string}
+        password: {type: string}
+        first_name: {type: string}
+        last_name: {type: string}
+
+    UserUpdate:
+      type: object
+      properties:
+        first_name: {type: string}
+        last_name: {type: string}
+        username: {type: string}
+
+    PaginatedUsers:
+      type: object
+      properties:
+        count: {type: integer}
+        next: {type: string, nullable: true}
+        previous: {type: string, nullable: true}
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+
+    Tag:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        slug: {type: string}
+
+    AuthorShort:
+      type: object
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        reputation: {type: integer}
+        avatar: {type: string, nullable: true}
+
+    Question:
+      type: object
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        body: {type: string}
+        author:
+          $ref: '#/components/schemas/AuthorShort'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        status:
+          type: string
+          enum: [open, closed, hidden]
+        score: {type: integer}
+        answers_count: {type: integer}
+        is_answered: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    QuestionCreate:
+      type: object
+      required: [title, body, tags]
+      properties:
+        title: {type: string, maxLength: 200}
+        body: {type: string}
+        tags:
+          type: array
+          items: {type: integer}
+          description: id тегов
+
+    PaginatedQuestions:
+      type: object
+      properties:
+        count: {type: integer}
+        next: {type: string, nullable: true}
+        previous: {type: string, nullable: true}
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+
+    SimilarQuestion:
+      type: object
+      required: [id, title, similarity]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        similarity:
+          type: number
+          format: float
+          description: Cosine similarity 0..1
+
+    Answer:
+      type: object
+      properties:
+        id: {type: integer}
+        question: {type: integer}
+        body: {type: string}
+        author:
+          $ref: '#/components/schemas/AuthorShort'
+        is_accepted: {type: boolean}
+        score: {type: integer}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    Comment:
+      type: object
+      properties:
+        id: {type: integer}
+        text: {type: string}
+        author:
+          $ref: '#/components/schemas/AuthorShort'
+        question: {type: integer, nullable: true}
+        answer: {type: integer, nullable: true}
+        created_at: {type: string, format: date-time}
+
+    CommentCreate:
+      type: object
+      required: [text]
+      properties:
+        text: {type: string}
+        question: {type: integer}
+        answer: {type: integer}
+
+    VoteBody:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: integer
+          enum: [1, -1]
+
+    Flag:
+      type: object
+      properties:
+        id: {type: integer}
+        reason: {type: string}
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        reporter: {type: integer}
+        question: {type: integer, nullable: true}
+        answer: {type: integer, nullable: true}
+        comment: {type: integer, nullable: true}
+        created_at: {type: string, format: date-time}
+
+    FlagCreate:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string}
+        question: {type: integer}
+        answer: {type: integer}
+        comment: {type: integer}
