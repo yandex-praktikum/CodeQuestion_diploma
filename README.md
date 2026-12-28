@@ -51,13 +51,13 @@ docker compose -f docker-compose.preview.yml up --build
 ## Стек бэкенда
 
 - Python **3.14** (нужен wheel scikit-learn 1.9.1)
-- Django **5.2.16**
+- Django **5.2.12**
 - DRF, Djoser (**Token**, не JWT), вход по email
 - Пагинация `page` + `limit`, по умолчанию **10**
 - **scikit-learn** `1.9.1` — поиск дубликатов (урок про TF-IDF / similar)
 - Pillow, Gunicorn, PostgreSQL 16
 
-Точные версии зависимостей указаны в `backend/requirements.example.txt`.
+Версии зависимостей бэкенда указаны в `backend/requirements.example.txt`. При сборке Docker-образа дополнительно устанавливается драйвер PostgreSQL `psycopg[binary]==3.2.13`.
 
 ## Что реализовать
 
